@@ -1,0 +1,92 @@
+{
+  "curso": "UTEC Posgrado - MRREE - Arquitectura de Software",
+  "taller": "Solución de Referencia - Event Storming Legalización Consular (M2 S3 · Diapositiva 32)",
+  "guardadoEn": "2026-12-02T22:22:00.000Z",
+  "boundaries": [
+    {
+      "id": "bc-identidad",
+      "title": "BC 1: Identidad",
+      "sub": "identidad-service (:8086) · ACL con RENIEC/PIDE",
+      "x": 36,
+      "y": 74,
+      "w": 395,
+      "h": 470
+    },
+    {
+      "id": "bc-pagos",
+      "title": "BC 2: Pagos y Tarifas",
+      "sub": "pagos-service (:8083) · Customer-Supplier",
+      "x": 454,
+      "y": 74,
+      "w": 395,
+      "h": 470
+    },
+    {
+      "id": "bc-tramites",
+      "title": "BC 3: Trámites Consulares",
+      "sub": "tramites-service (:8082 / gRPC :9082)",
+      "x": 872,
+      "y": 74,
+      "w": 560,
+      "h": 470
+    },
+    {
+      "id": "bc-notif",
+      "title": "BC 4: Notificaciones",
+      "sub": "notificaciones-service (:8084) · Conformista",
+      "x": 1456,
+      "y": 74,
+      "w": 430,
+      "h": 470
+    },
+    {
+      "id": "bc-citas",
+      "title": "BC 5: Citas Consulares",
+      "sub": "citas-service (:8081) · Atención presencial",
+      "x": 36,
+      "y": 576,
+      "w": 690,
+      "h": 315
+    },
+    {
+      "id": "bc-borde",
+      "title": "Borde / Experiencia (BFF + Gateway)",
+      "sub": "gateway (:8080) + bff-web (:8085)",
+      "x": 760,
+      "y": 576,
+      "w": 670,
+      "h": 315
+    }
+  ],
+  "notes": [
+    { "id": "r1",  "type": "actor",    "text": "Ciudadano",                                     "sub": "DNI 8 dígitos",                                "x": 56,   "y": 132 },
+    { "id": "r2",  "type": "externo",  "text": "RENIEC · PIDE",                                 "sub": "coResultado / inFallecido (legado)",           "x": 226,  "y": 132 },
+    { "id": "r3",  "type": "comando",  "text": "ValidarIdentidad",                              "sub": "POST /api/identidad/validaciones",             "x": 56,   "y": 238 },
+    { "id": "r4",  "type": "agregado", "text": "Ciudadano (ACL)",                               "sub": "ReniecPideAdapter traduce a dominio",          "x": 226,  "y": 238 },
+    { "id": "r5",  "type": "evento",   "text": "IdentidadValidada",                             "sub": "Síncrono (REST) · 200 / 422 / 404",            "x": 145,  "y": 374 },
+    { "id": "r6",  "type": "comando",  "text": "CalcularTarifa",                                "sub": "GET /api/tarifas (Strategy)",                  "x": 474,  "y": 132 },
+    { "id": "r7",  "type": "agregado", "text": "Tarifa / OrdenDePago",                          "sub": "Monto, moneda, idempotencia",                  "x": 646,  "y": 132 },
+    { "id": "r8",  "type": "evento",   "text": "TarifaCalculada",                               "sub": "Arancel consular aplicable",                   "x": 474,  "y": 266 },
+    { "id": "r9",  "type": "externo",  "text": "Pasarela de Pagos",                             "sub": "Cobro en línea (M3 Saga)",                     "x": 656,  "y": 266 },
+    { "id": "r10", "type": "evento",   "text": "PagoConfirmado",                                "sub": "pago.confirmado (asíncrono)",                  "x": 560,  "y": 392 },
+    { "id": "r11", "type": "comando",  "text": "RegistrarTramite",                              "sub": "POST /api/tramites (Factory+Builder)",         "x": 892,  "y": 132 },
+    { "id": "r12", "type": "agregado", "text": "Tramite / Solicitud",                           "sub": "Folios, idioma, país, La Haya",                "x": 1072, "y": 132 },
+    { "id": "r13", "type": "actor",    "text": "Funcionario Consular",                          "sub": "Revisa y observa",                             "x": 1270, "y": 132 },
+    { "id": "r14", "type": "evento",   "text": "TramiteRegistrado",                             "sub": "Publica tramite.registrado (RabbitMQ)",        "x": 892,  "y": 266 },
+    { "id": "r15", "type": "comando",  "text": "ObservarTramite",                               "sub": "PUT /api/tramites/{id}/observacion",           "x": 1082, "y": 266 },
+    { "id": "r16", "type": "evento",   "text": "TramiteObservado",                              "sub": "Publica tramite.observado (A2)",               "x": 1254, "y": 266 },
+    { "id": "r17", "type": "evento",   "text": "DocumentoEmitido",                              "sub": "Legalización / Apostilla lista",               "x": 1082, "y": 392 },
+    { "id": "r18", "type": "politica", "text": "Cuando tramite.registrado o tramite.observado", "sub": "Entonces enviar aviso al ciudadano (RabbitMQ)","x": 1476, "y": 132 },
+    { "id": "r19", "type": "agregado", "text": "Aviso + Idempotencia",                          "sub": "Tabla mensaje_procesado + DLQ",                "x": 1682, "y": 132 },
+    { "id": "r20", "type": "externo",  "text": "Servidor SMTP (Mailpit)",                       "sub": "Entrega de correos",                           "x": 1476, "y": 274 },
+    { "id": "r21", "type": "evento",   "text": "AvisoEnviado",                                  "sub": "Desacoplado en el tiempo",                     "x": 1682, "y": 274 },
+    { "id": "r22", "type": "actor",    "text": "Ciudadano",                                     "sub": "Elige oficina y fecha",                        "x": 56,   "y": 638 },
+    { "id": "r23", "type": "vista",    "text": "Disponibilidad del Día",                        "sub": "GET /api/oficinas/{id}/cupos",                 "x": 214,  "y": 638 },
+    { "id": "r24", "type": "comando",  "text": "ReservarCita",                                  "sub": "POST /api/citas (CP)",                         "x": 404,  "y": 638 },
+    { "id": "r25", "type": "agregado", "text": "Cupo / Cita",                                   "sub": "SELECT FOR UPDATE",                            "x": 214,  "y": 760 },
+    { "id": "r26", "type": "evento",   "text": "CitaReservada",                                 "sub": "Publica cita.reservada (RabbitMQ)",            "x": 540,  "y": 760 },
+    { "id": "r27", "type": "comando",  "text": "TramiteFacade (BFF)",                           "sub": "POST /bff/tramites (coordina 3 MS)",           "x": 784,  "y": 642 },
+    { "id": "r28", "type": "vista",    "text": "Vista Inicio Ciudadano (BFF)",                  "sub": "GET /bff/inicio?dni= (Citas+gRPC+Avisos)",     "x": 984,  "y": 642 },
+    { "id": "r29", "type": "politica", "text": "Degradación Elegante",                          "sub": "Si falla Notificaciones, responde parcial",    "x": 1196, "y": 642 }
+  ]
+}

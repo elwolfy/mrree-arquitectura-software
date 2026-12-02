@@ -30,6 +30,7 @@ Cada vez que el docente publique una nueva corrección en `main`:
 
 | ID | Fecha | Módulo(s) | Resumen del cambio |
 | :---: | :---: | :--- | :--- |
+| **CHG-05** | 2026-12-02 | `docs/ddd` (Módulo 2 S3) | Agregar solución desarrollada del Laboratorio S3 (*Event Storming*): documento paso a paso y JSON cargable en el tablero |
 | **CHG-04** | 2026-12-02 | `docs/ddd` (Módulo 2 S3) | Incorporar tablero interactivo HTML de *Event Storming* (`tablero-event-storming-legalizacion.html`) sin necesidad de cuenta Miro |
 | **CHG-03** | 2026-12-01 | `m2-integracion`, `m3-datos`, `m4-observabilidad` | Evitar cabeceras CORS y `X-Correlation-Id` duplicadas en el API Gateway |
 | **CHG-02** | 2026-11-26 | `m1-estilos` | Permitir acceso a PostgreSQL en `localhost:5432` para Modo Híbrido en Eclipse |
@@ -37,8 +38,17 @@ Cada vez que el docente publique una nueva corrección en `main`:
 
 ---
 
-### CHG-04 — Tablero Interactivo de Event Storming en `docs/ddd/` (Sin cuenta Miro)
+### CHG-05 — Solución del Laboratorio S3: Event Storming de la Legalización (`docs/ddd/`)
 * **Fecha:** 2026-12-02
+* **Archivos agregados:**
+  * `docs/ddd/solucion-event-storming-legalizacion.md` *(resolución completa de los 5 pasos de la Diapositiva 32: Eventos, Línea de tiempo Síncrona/Asíncrona, Comandos/Actores/Agregados/Externos/Políticas/Vistas, 5 Bounded Contexts y contraste con `m2-integracion/` y `context-map.md`)*
+  * `docs/ddd/event-storming-legalizacion-solucion.json` *(archivo JSON cargable directamente desde el botón `📂 Cargar JSON` de `tablero-event-storming-legalizacion.html`)*
+* **Qué ejecutar tras `git pull`:** abrir `docs/ddd/solucion-event-storming-legalizacion.md` o cargar `event-storming-legalizacion-solucion.json` dentro de `tablero-event-storming-legalizacion.html`.
+
+---
+
+### CHG-04 — Tablero Interactivo de Event Storming en `docs/ddd/` (Sin cuenta Miro)
+* **Fecha:** 2026-12-02 · **Commit:** `f01617f`
 * **Archivo agregado:** `docs/ddd/tablero-event-storming-legalizacion.html`
 * **Motivo:** Facilitar el taller práctico de *Event Storming* de la legalización consular (Módulo 2 · Sesión 3 · Diapositiva 32) sin depender de licencias ni enlaces externos de Miro.
 * **Qué incluye:**

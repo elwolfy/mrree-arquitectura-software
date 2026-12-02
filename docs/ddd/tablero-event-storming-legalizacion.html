@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tablero Event Storming — Legalización Consular (UTEC · MRREE)</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --grid: #cbd5e1;
+      --toolbar: #0f172a;
+      --toolbar-text: #f8fafc;
+      --border: #e2e8f0;
+      --evento-bg: #fdba74;
+      --evento-border: #ea580c;
+      --comando-bg: #93c5fd;
+      --comando-border: #2563eb;
+      --actor-bg: #fef08a;
+      --actor-border: #ca8a04;
+      --agregado-bg: #fef9c3;
+      --agregado-border: #eab308;
+      --externo-bg: #f9a8d4;
+      --externo-border: #db2777;
+      --politica-bg: #d8b4fe;
+      --politica-border: #9333ea;
+      --vista-bg: #86efac;
+      --vista-border: #16a34a;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: #0f172a;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    /* Barra superior */
+    .topbar {
+      background: var(--toolbar);
+      color: var(--toolbar-text);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+      z-index: 30;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    .brand span {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .btn:hover { background: #334155; }
+    .btn:active { transform: translateY(1px); }
+    .btn.primary { background: #2563eb; border-color: #3b82f6; }
+    .btn.primary:hover { background: #1d4ed8; }
+    .btn.success { background: #15803d; border-color: #22c55e; }
+    .btn.success:hover { background: #166534; }
+    .btn.warn { background: #b45309; border-color: #f59e0b; }
+    .btn.warn:hover { background: #92400e; }
+    .btn.danger { background: #991b1b; border-color: #ef4444; }
+    .btn.danger:hover { background: #7f1d1d; }
+
+    /* Paleta de notas */
+    .palette {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      z-index: 25;
+    }
+
+    .palette-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #64748b;
+      margin-right: 4px;
+    }
+
+    .chip {
+      border: 2px solid transparent;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #0f172a;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+      transition: transform 0.1s, box-shadow 0.1s;
+    }
+    .chip:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.12);
+    }
+    .chip.evento   { background: var(--evento-bg);   border-color: var(--evento-border); }
+    .chip.comando  { background: var(--comando-bg);  border-color: var(--comando-border); }
+    .chip.actor    { background: var(--actor-bg);    border-color: var(--actor-border); }
+    .chip.agregado { background: var(--agregado-bg); border-color: var(--agregado-border); }
+    .chip.externo  { background: var(--externo-bg);  border-color: var(--externo-border); }
+    .chip.politica { background: var(--politica-bg); border-color: var(--politica-border); }
+    .chip.vista    { background: var(--vista-bg);    border-color: var(--vista-border); }
+    .chip.frontera {
+      background: #f8fafc;
+      border: 2px dashed #334155;
+      color: #0f172a;
+    }
+
+    .palette-sep {
+      width: 1px;
+      height: 24px;
+      background: #cbd5e1;
+      margin: 0 4px;
+    }
+
+    /* Área principal */
+    .workspace-wrap {
+      position: relative;
+      flex: 1;
+      overflow: auto;
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--grid) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    .board {
+      position: relative;
+      width: 2400px;
+      height: 1250px;
+    }
+
+    /* Línea de tiempo guía */
+    .timeline-bar {
+      position: absolute;
+      top: 16px;
+      left: 28px;
+      right: 28px;
+      height: 30px;
+      border-bottom: 2px solid #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+      color: #475569;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+    .timeline-bar::after {
+      content: "▶";
+      position: absolute;
+      right: -4px;
+      bottom: -9px;
+      font-size: 14px;
+      color: #64748b;
+    }
+
+    /* Frontera de Bounded Context */
+    .boundary {
+      position: absolute;
+      border: 2.5px dashed #334155;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.45);
+      min-width: 220px;
+      min-height: 160px;
+      z-index: 2;
+      transition: box-shadow 0.12s;
+    }
+    .boundary.selected {
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.35);
+      border-color: #2563eb;
+    }
+    .boundary-header {
+      padding: 6px 28px 6px 12px;
+      background: rgba(15, 23, 42, 0.08);
+      border-bottom: 1px dashed #64748b;
+      border-radius: 12px 12px 0 0;
+      cursor: grab;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+    }
+    .boundary-header:active { cursor: grabbing; }
+    .boundary-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #0f172a;
+      outline: none;
+      min-width: 80px;
+    }
+    .boundary-sub {
+      font-size: 11px;
+      font-weight: 600;
+      color: #475569;
+      margin-left: 8px;
+      outline: none;
+    }
+    .boundary-resize {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 18px;
+      height: 18px;
+      cursor: nwse-resize;
+      background: linear-gradient(135deg, transparent 50%, #64748b 50%, #64748b 65%, transparent 65%, transparent 78%, #64748b 78%);
+      border-radius: 0 0 11px 0;
+      opacity: 0.7;
+    }
+
+    /* Notas adhesivas */
+    .note {
+      position: absolute;
+      width: 162px;
+      min-height: 92px;
+      padding: 8px 10px 10px 10px;
+      border-radius: 6px;
+      border-top: 5px solid transparent;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.14);
+      cursor: grab;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      user-select: none;
+      transition: box-shadow 0.12s;
+    }
+    .note:active { cursor: grabbing; }
+    .note.selected {
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.55), 0 8px 18px rgba(15, 23, 42, 0.22);
+      z-index: 20;
+    }
+    .note.evento   { background: var(--evento-bg);   border-top-color: var(--evento-border); }
+    .note.comando  { background: var(--comando-bg);  border-top-color: var(--comando-border); }
+    .note.actor    { background: var(--actor-bg);    border-top-color: var(--actor-border); width: 142px; min-height: 76px; }
+    .note.agregado { background: var(--agregado-bg); border-top-color: var(--agregado-border); width: 182px; }
+    .note.externo  { background: var(--externo-bg);  border-top-color: var(--externo-border); }
+    .note.politica { background: var(--politica-bg); border-top-color: var(--politica-border); width: 186px; }
+    .note.vista    { background: var(--vista-bg);    border-top-color: var(--vista-border); width: 176px; }
+
+    .note-tag {
+      font-size: 9.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      opacity: 0.72;
+      padding-right: 18px;
+    }
+    .note-text {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.28;
+      color: #0f172a;
+      outline: none;
+      white-space: pre-wrap;
+      word-break: break-word;
+      cursor: text;
+    }
+    .note-sub {
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.25;
+      color: #1e293b;
+      opacity: 0.85;
+      outline: none;
+      white-space: pre-wrap;
+    }
+
+    .delete-btn {
+      position: absolute;
+      top: 4px;
+      right: 5px;
+      width: 20px;
+      height: 20px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.12);
+      color: #0f172a;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.12s, background 0.12s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .note:hover .delete-btn,
+    .boundary:hover .delete-btn,
+    .note.selected .delete-btn,
+    .boundary.selected .delete-btn { opacity: 1; }
+    .delete-btn:hover { background: #dc2626; color: #fff; }
+
+    /* Guía inferior de los 5 pasos */
+    .guide-bar {
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      z-index: 25;
+      flex-wrap: wrap;
+    }
+    .steps {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .step-pill {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 11.5px;
+      color: #1e293b;
+    }
+    .step-pill b { color: #0f172a; }
+    .status-msg {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #15803d;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1>Tablero Event Storming — Trámite de Legalización Consular</h1>
+        <span>UTEC Posgrado · MRREE · Módulo 2 (Sección 2.4 DDD · Diapositiva 32) — Doble clic en cualquier nota para editar</span>
+      </div>
+      <div class="actions">
+        <button class="btn" id="btnStarter" title="Carga la plantilla inicial del taller (Paso 1)">📋 Plantilla Taller</button>
+        <button class="btn warn" id="btnSolution" title="Muestra el mapa de referencia con los 5 Bounded Contexts de m2-integracion">✨ Solución Referencia (5 Contextos)</button>
+        <button class="btn primary" id="btnSaveJson" title="Descarga su tablero como JSON para guardarlo en su Fork/Clone">💾 Guardar JSON</button>
+        <button class="btn" id="btnLoadJson" title="Carga un archivo JSON guardado previamente">📂 Cargar JSON</button>
+        <input type="file" id="fileInput" accept=".json" style="display:none" />
+        <button class="btn success" id="btnExportPng" title="Exporta el tablero como imagen PNG">🖼️ Exportar PNG</button>
+        <button class="btn danger" id="btnClear" title="Vacía el tablero">🗑️ Limpiar</button>
+      </div>
+    </header>
+
+    <div class="palette">
+      <span class="palette-label">Agregar nota:</span>
+      <button class="chip evento"   data-add="evento">+ Evento (Naranja)</button>
+      <button class="chip comando"  data-add="comando">+ Comando (Azul)</button>
+      <button class="chip actor"    data-add="actor">+ Actor (Amarillo)</button>
+      <button class="chip agregado" data-add="agregado">+ Agregado (Amarillo Claro)</button>
+      <button class="chip externo"  data-add="externo">+ Sist. Externo (Rosa)</button>
+      <button class="chip politica" data-add="politica">+ Política (Lila)</button>
+      <button class="chip vista"    data-add="vista">+ Vista (Verde)</button>
+      <div class="palette-sep"></div>
+      <button class="chip frontera" id="btnAddBoundary">+ Frontera (Bounded Context)</button>
+    </div>
+
+    <main class="workspace-wrap" id="workspaceWrap">
+      <div class="board" id="board">
+        <div class="timeline-bar">
+          <span>Inicio del Flujo (Línea de Tiempo — Izquierda a Derecha)</span>
+          <span>Síncrono (Inmediato) &nbsp;·&nbsp; Asíncrono (Eventos en RabbitMQ) &nbsp;·&nbsp; Cierre del Trámite</span>
+        </div>
+      </div>
+    </main>
+
+    <footer class="guide-bar">
+      <div class="steps">
+        <span class="step-pill"><b>Paso 1:</b> Eventos (Naranja, en pasado)</span>
+        <span class="step-pill"><b>Paso 2:</b> Ordenar en línea de tiempo</span>
+        <span class="step-pill"><b>Paso 3:</b> Comandos, Actores, Agregados, Externos, Políticas y Vistas</span>
+        <span class="step-pill"><b>Paso 4:</b> Trazar Fronteras (<i>Bounded Contexts</i>)</span>
+        <span class="step-pill"><b>Paso 5:</b> Contrastar con <code>m2-integracion/</code> y <code>context-map.md</code></span>
+      </div>
+      <span class="status-msg" id="statusMsg">Guardado automático local activo</span>
+    </footer>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "utec_mrree_event_storming_m2_v1";
+
+    const TYPE_META = {
+      evento:   { label: "Evento de Dominio", defaultText: "EventoOcurrido", defaultSub: "verbo en pasado", bg: "#fdba74", border: "#ea580c", w: 162, h: 92 },
+      comando:  { label: "Comando",           defaultText: "EjecutarAccion", defaultSub: "intención del actor", bg: "#93c5fd", border: "#2563eb", w: 162, h: 92 },
+      actor:    { label: "Actor / Rol",       defaultText: "Ciudadano",      defaultSub: "", bg: "#fef08a", border: "#ca8a04", w: 142, h: 76 },
+      agregado: { label: "Agregado",          defaultText: "Tramite",        defaultSub: "reglas / invariantes", bg: "#fef9c3", border: "#eab308", w: 182, h: 92 },
+      externo:  { label: "Sistema Externo",   defaultText: "RENIEC · PIDE",  defaultSub: "fuera de control", bg: "#f9a8d4", border: "#db2777", w: 162, h: 92 },
+      politica: { label: "Política Reactiva", defaultText: "Cuando X, entonces Y", defaultSub: "regla automática", bg: "#d8b4fe", border: "#9333ea", w: 186, h: 92 },
+      vista:    { label: "Vista / Read Model",defaultText: "Vista Inicio BFF", defaultSub: "datos para decidir", bg: "#86efac", border: "#16a34a", w: 176, h: 92 }
+    };
+
+    const STARTER_TEMPLATE = {
+      boundaries: [
+        { id: "b-demo", title: "Bounded Context: ¿Cuál?", sub: "Arrastre, edite y redimensione desde la esquina inferior derecha", x: 50, y: 78, w: 470, h: 390 }
+      ],
+      notes: [
+        { id: "n1", type: "actor",   text: "Ciudadano en el Exterior", sub: "Inicia solicitud", x: 76,  y: 138 },
+        { id: "n2", type: "comando", text: "ValidarIdentidad",         sub: "POST /api/identidad/validaciones", x: 76,  y: 236 },
+        { id: "n3", type: "externo", text: "RENIEC · PIDE",            sub: "ACL ReniecPideAdapter", x: 268, y: 138 },
+        { id: "n4", type: "evento",  text: "IdentidadValidada",        sub: "DNI vigente verificado", x: 268, y: 256 },
+        { id: "n5", type: "evento",  text: "TarifaCalculada",          sub: "(Arrastre y agregue más eventos →)", x: 580, y: 256 },
+        { id: "n6", type: "evento",  text: "TramiteRegistrado",        sub: "Paso 1: agregue los eventos faltantes", x: 780, y: 256 },
+        { id: "n7", type: "evento",  text: "TramiteObservado",         sub: "Cuando falta un requisito", x: 980, y: 256 },
+        { id: "n8", type: "evento",  text: "AvisoEnviado",             sub: "Notificación al ciudadano", x: 1180, y: 256 }
+      ]
+    };
+
+    const REFERENCE_SOLUTION = {
+      boundaries: [
+        { id: "bc-identidad", title: "BC 1: Identidad", sub: "identidad-service (:8086) · ACL con RENIEC/PIDE", x: 36, y: 74, w: 395, h: 470 },
+        { id: "bc-pagos",     title: "BC 2: Pagos y Tarifas", sub: "pagos-service (:8083) · Customer-Supplier", x: 454, y: 74, w: 395, h: 470 },
+        { id: "bc-tramites",  title: "BC 3: Trámites Consulares", sub: "tramites-service (:8082 / gRPC :9082)", x: 872, y: 74, w: 560, h: 470 },
+        { id: "bc-notif",     title: "BC 4: Notificaciones", sub: "notificaciones-service (:8084) · Conformista", x: 1456, y: 74, w: 430, h: 470 },
+        { id: "bc-citas",     title: "BC 5: Citas Consulares", sub: "citas-service (:8081) · Atención presencial", x: 36, y: 576, w: 690, h: 315 },
+        { id: "bc-borde",     title: "Borde / Experiencia (BFF + Gateway)", sub: "gateway (:8080) + bff-web (:8085)", x: 760, y: 576, w: 670, h: 315 }
+      ],
+      notes: [
+        // BC 1: Identidad
+        { id: "r1",  type: "actor",    text: "Ciudadano",             sub: "DNI 8 dígitos", x: 56,  y: 132 },
+        { id: "r2",  type: "externo",  text: "RENIEC · PIDE",         sub: "coResultado / inFallecido (legado)", x: 226, y: 132 },
+        { id: "r3",  type: "comando",  text: "ValidarIdentidad",      sub: "POST /api/identidad/validaciones", x: 56,  y: 238 },
+        { id: "r4",  type: "agregado", text: "Ciudadano (ACL)",       sub: "ReniecPideAdapter traduce a dominio", x: 226, y: 238 },
+        { id: "r5",  type: "evento",   text: "IdentidadValidada",     sub: "Síncrono (REST) · 200 / 422 / 404", x: 145, y: 374 },
+
+        // BC 2: Pagos y Tarifas
+        { id: "r6",  type: "comando",  text: "CalcularTarifa",        sub: "GET /api/tarifas (Strategy)", x: 474, y: 132 },
+        { id: "r7",  type: "agregado", text: "Tarifa / OrdenDePago",  sub: "Monto, moneda, idempotencia", x: 646, y: 132 },
+        { id: "r8",  type: "evento",   text: "TarifaCalculada",       sub: "Arancel consular aplicable", x: 474, y: 266 },
+        { id: "r9",  type: "externo",  text: "Pasarela de Pagos",     sub: "Cobro en línea (M3 Saga)", x: 656, y: 266 },
+        { id: "r10", type: "evento",   text: "PagoConfirmado",        sub: "pago.confirmado (asíncrono)", x: 560, y: 392 },
+
+        // BC 3: Trámites Consulares
+        { id: "r11", type: "comando",  text: "RegistrarTramite",      sub: "POST /api/tramites (Factory+Builder)", x: 892, y: 132 },
+        { id: "r12", type: "agregado", text: "Tramite / Solicitud",   sub: "Folios, idioma, país, La Haya", x: 1072, y: 132 },
+        { id: "r13", type: "actor",    text: "Funcionario Consular",  sub: "Revisa y observa", x: 1270, y: 132 },
+        { id: "r14", type: "evento",   text: "TramiteRegistrado",     sub: "Publica tramite.registrado (RabbitMQ)", x: 892, y: 266 },
+        { id: "r15", type: "comando",  text: "ObservarTramite",       sub: "PUT /api/tramites/{id}/observacion", x: 1082, y: 266 },
+        { id: "r16", type: "evento",   text: "TramiteObservado",      sub: "Publica tramite.observado (A2)", x: 1254, y: 266 },
+        { id: "r17", type: "evento",   text: "DocumentoEmitido",      sub: "Legalización / Apostilla lista", x: 1082, y: 392 },
+
+        // BC 4: Notificaciones
+        { id: "r18", type: "politica", text: "Cuando tramite.registrado o tramite.observado", sub: "Entonces enviar aviso al ciudadano (RabbitMQ)", x: 1476, y: 132 },
+        { id: "r19", type: "agregado", text: "Aviso + Idempotencia",  sub: "Tabla mensaje_procesado + DLQ", x: 1682, y: 132 },
+        { id: "r20", type: "externo",  text: "Servidor SMTP (Mailpit)", sub: "Entrega de correos", x: 1476, y: 274 },
+        { id: "r21", type: "evento",   text: "AvisoEnviado",          sub: "Desacoplado en el tiempo", x: 1682, y: 274 },
+
+        // BC 5: Citas Consulares
+        { id: "r22", type: "actor",    text: "Ciudadano",             sub: "Elige oficina y fecha", x: 56,  y: 638 },
+        { id: "r23", type: "vista",    text: "Disponibilidad del Día", sub: "GET /api/oficinas/{id}/cupos", x: 214, y: 638 },
+        { id: "r24", type: "comando",  text: "ReservarCita",          sub: "POST /api/citas (CP)", x: 404, y: 638 },
+        { id: "r25", type: "agregado", text: "Cupo / Cita",           sub: "SELECT FOR UPDATE", x: 214, y: 760 },
+        { id: "r26", type: "evento",   text: "CitaReservada",         sub: "Publica cita.reservada (RabbitMQ)", x: 540, y: 760 },
+
+        // Borde / BFF
+        { id: "r27", type: "comando",  text: "TramiteFacade (BFF)",   sub: "POST /bff/tramites (coordina 3 MS)", x: 784, y: 642 },
+        { id: "r28", type: "vista",    text: "Vista Inicio Ciudadano (BFF)", sub: "GET /bff/inicio?dni= (Citas+gRPC+Avisos)", x: 984, y: 642 },
+        { id: "r29", type: "politica", text: "Degradación Elegante",  sub: "Si falla Notificaciones, responde parcial", x: 1196, y: 642 }
+      ]
+    };
+
+    const boardEl = document.getElementById("board");
+    const statusMsg = document.getElementById("statusMsg");
+    const wrapEl = document.getElementById("workspaceWrap");
+
+    let state = { boundaries: [], notes: [] };
+    let selectedId = null;
+    let idCounter = 100;
+
+    function nextId(prefix) {
+      idCounter += 1;
+      return `${prefix}-${Date.now().toString(36)}-${idCounter}`;
+    }
+
+    function setStatus(msg) {
+      statusMsg.textContent = msg;
+    }
+
+    function persist() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        setStatus("Guardado automáticamente (" + new Date().toLocaleTimeString() + ")");
+      } catch (e) {
+        setStatus("Listo (modo sin almacenamiento local)");
+      }
+    }
+
+    function selectItem(id) {
+      selectedId = id;
+      document.querySelectorAll(".note.selected, .boundary.selected").forEach(el => el.classList.remove("selected"));
+      if (id) {
+        const el = boardEl.querySelector(`[data-id="${id}"]`);
+        if (el) el.classList.add("selected");
+      }
+    }
+
+    function createBoundaryEl(b) {
+      const div = document.createElement("div");
+      div.className = "boundary";
+      div.dataset.id = b.id;
+      div.style.left = b.x + "px";
+      div.style.top = b.y + "px";
+      div.style.width = b.w + "px";
+      div.style.height = b.h + "px";
+
+      div.innerHTML = `
+        <div class="boundary-header">
+          <div>
+            <span class="boundary-title" contenteditable="true" spellcheck="false"></span>
+            <span class="boundary-sub" contenteditable="true" spellcheck="false"></span>
+          </div>
+          <button class="delete-btn" title="Eliminar frontera">×</button>
+        </div>
+        <div class="boundary-resize" title="Arrastre para redimensionar"></div>
+      `;
+
+      const titleEl = div.querySelector(".boundary-title");
+      const subEl = div.querySelector(".boundary-sub");
+      titleEl.textContent = b.title;
+      subEl.textContent = b.sub || "";
+
+      [titleEl, subEl].forEach(el => {
+        el.addEventListener("pointerdown", e => e.stopPropagation());
+        el.addEventListener("input", () => {
+          b.title = titleEl.textContent.trim();
+          b.sub = subEl.textContent.trim();
+          persist();
+        });
+      });
+
+      div.querySelector(".delete-btn").addEventListener("click", e => {
+        e.stopPropagation();
+        state.boundaries = state.boundaries.filter(item => item.id !== b.id);
+        div.remove();
+        persist();
+      });
+
+      // Drag header
+      const header = div.querySelector(".boundary-header");
+      header.addEventListener("pointerdown", e => {
+        if (e.target.isContentEditable || e.target.closest(".delete-btn")) return;
+        selectItem(b.id);
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const origX = b.x;
+        const origY = b.y;
+        header.setPointerCapture(e.pointerId);
+
+        const onMove = ev => {
+          b.x = Math.max(8, origX + (ev.clientX - startX));
+          b.y = Math.max(54, origY + (ev.clientY - startY));
+          div.style.left = b.x + "px";
+          div.style.top = b.y + "px";
+        };
+        const onUp = () => {
+          header.removeEventListener("pointermove", onMove);
+          header.removeEventListener("pointerup", onUp);
+          persist();
+        };
+        header.addEventListener("pointermove", onMove);
+        header.addEventListener("pointerup", onUp);
+      });
+
+      // Resize handle
+      const handle = div.querySelector(".boundary-resize");
+      handle.addEventListener("pointerdown", e => {
+        e.stopPropagation();
+        selectItem(b.id);
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const origW = b.w;
+        const origH = b.h;
+        handle.setPointerCapture(e.pointerId);
+
+        const onMove = ev => {
+          b.w = Math.max(220, origW + (ev.clientX - startX));
+          b.h = Math.max(160, origH + (ev.clientY - startY));
+          div.style.width = b.w + "px";
+          div.style.height = b.h + "px";
+        };
+        const onUp = () => {
+          handle.removeEventListener("pointermove", onMove);
+          handle.removeEventListener("pointerup", onUp);
+          persist();
+        };
+        handle.addEventListener("pointermove", onMove);
+        handle.addEventListener("pointerup", onUp);
+      });
+
+      div.addEventListener("pointerdown", () => selectItem(b.id));
+      return div;
+    }
+
+    function createNoteEl(n) {
+      const meta = TYPE_META[n.type] || TYPE_META.evento;
+      const div = document.createElement("div");
+      div.className = `note ${n.type}`;
+      div.dataset.id = n.id;
+      div.style.left = n.x + "px";
+      div.style.top = n.y + "px";
+
+      div.innerHTML = `
+        <div class="note-tag">${meta.label}</div>
+        <button class="delete-btn" title="Eliminar nota">×</button>
+        <div class="note-text" contenteditable="true" spellcheck="false"></div>
+        <div class="note-sub" contenteditable="true" spellcheck="false"></div>
+      `;
+
+      const textEl = div.querySelector(".note-text");
+      const subEl = div.querySelector(".note-sub");
+      textEl.textContent = n.text;
+      subEl.textContent = n.sub || "";
+
+      [textEl, subEl].forEach(el => {
+        el.addEventListener("pointerdown", e => {
+          selectItem(n.id);
+          if (document.activeElement === el) {
+            e.stopPropagation();
+          }
+        });
+        el.addEventListener("dblclick", e => {
+          e.stopPropagation();
+          el.focus();
+        });
+        el.addEventListener("input", () => {
+          n.text = textEl.textContent;
+          n.sub = subEl.textContent;
+          persist();
+        });
+      });
+
+      div.querySelector(".delete-btn").addEventListener("click", e => {
+        e.stopPropagation();
+        state.notes = state.notes.filter(item => item.id !== n.id);
+        div.remove();
+        persist();
+      });
+
+      div.addEventListener("pointerdown", e => {
+        if (e.target.closest(".delete-btn")) return;
+        if (e.target.isContentEditable && document.activeElement === e.target) return;
+        selectItem(n.id);
+
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const origX = n.x;
+        const origY = n.y;
+        let moved = false;
+
+        div.setPointerCapture(e.pointerId);
+
+        const onMove = ev => {
+          const dx = ev.clientX - startX;
+          const dy = ev.clientY - startY;
+          if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
+          if (!moved) return;
+          n.x = Math.max(8, origX + dx);
+          n.y = Math.max(54, origY + dy);
+          div.style.left = n.x + "px";
+          div.style.top = n.y + "px";
+        };
+        const onUp = () => {
+          div.removeEventListener("pointermove", onMove);
+          div.removeEventListener("pointerup", onUp);
+          if (moved) persist();
+        };
+        div.addEventListener("pointermove", onMove);
+        div.addEventListener("pointerup", onUp);
+      });
+
+      return div;
+    }
+
+    function render() {
+      boardEl.querySelectorAll(".boundary, .note").forEach(el => el.remove());
+      state.boundaries.forEach(b => boardEl.appendChild(createBoundaryEl(b)));
+      state.notes.forEach(n => boardEl.appendChild(createNoteEl(n)));
+    }
+
+    function cloneData(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    // Agregar notas desde la paleta
+    document.querySelectorAll("[data-add]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const type = btn.dataset.add;
+        const meta = TYPE_META[type];
+        const offset = (state.notes.length % 7) * 18;
+        const note = {
+          id: nextId("n"),
+          type,
+          text: meta.defaultText,
+          sub: meta.defaultSub,
+          x: Math.round(wrapEl.scrollLeft + 90 + offset),
+          y: Math.round(wrapEl.scrollTop + 110 + offset)
+        };
+        state.notes.push(note);
+        const el = createNoteEl(note);
+        boardEl.appendChild(el);
+        selectItem(note.id);
+        el.querySelector(".note-text").focus();
+        persist();
+      });
+    });
+
+    // Agregar frontera de Bounded Context
+    document.getElementById("btnAddBoundary").addEventListener("click", () => {
+      const idx = state.boundaries.length + 1;
+      const b = {
+        id: nextId("bc"),
+        title: `Bounded Context ${idx}`,
+        sub: "microservicio / responsabilidad",
+        x: Math.round(wrapEl.scrollLeft + 80 + (idx % 4) * 24),
+        y: Math.round(wrapEl.scrollTop + 90 + (idx % 4) * 24),
+        w: 380,
+        h: 340
+      };
+      state.boundaries.push(b);
+      const el = createBoundaryEl(b);
+      boardEl.appendChild(el);
+      selectItem(b.id);
+      persist();
+    });
+
+    // Plantilla inicial
+    document.getElementById("btnStarter").addEventListener("click", () => {
+      if (!confirm("¿Cargar la Plantilla Inicial del Taller? Esto reemplazará las notas actuales en pantalla.")) return;
+      state = cloneData(STARTER_TEMPLATE);
+      render();
+      persist();
+      setStatus("Plantilla Inicial del Taller cargada");
+    });
+
+    // Solución de referencia
+    document.getElementById("btnSolution").addEventListener("click", () => {
+      if (!confirm("¿Mostrar la Solución de Referencia (5 Bounded Contexts de m2-integracion)? Recomendado para el Paso 5 (contraste final).")) return;
+      state = cloneData(REFERENCE_SOLUTION);
+      render();
+      persist();
+      setStatus("Solución de Referencia (5 Bounded Contexts) cargada");
+    });
+
+    // Limpiar
+    document.getElementById("btnClear").addEventListener("click", () => {
+      if (!confirm("¿Vaciar por completo el tablero actual?")) return;
+      state = { boundaries: [], notes: [] };
+      render();
+      persist();
+      setStatus("Tablero vacío");
+    });
+
+    // Guardar JSON (para versionar en el Fork / Clone local)
+    document.getElementById("btnSaveJson").addEventListener("click", () => {
+      const payload = {
+        curso: "UTEC Posgrado - MRREE - Arquitectura de Software",
+        taller: "Event Storming Legalización Consular (M2 S3)",
+        guardadoEn: new Date().toISOString(),
+        ...state
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "event-storming-legalizacion-equipo.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      setStatus("JSON descargado (puede guardarlo en docs/ddd/ de su repositorio)");
+    });
+
+    // Cargar JSON
+    const fileInput = document.getElementById("fileInput");
+    document.getElementById("btnLoadJson").addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (!Array.isArray(data.notes) || !Array.isArray(data.boundaries)) {
+            alert("El archivo JSON no tiene el formato válido del tablero Event Storming.");
+            return;
+          }
+          state = { boundaries: data.boundaries, notes: data.notes };
+          render();
+          persist();
+          setStatus("Tablero cargado desde " + file.name);
+        } catch (err) {
+          alert("Error leyendo el archivo JSON: " + err.message);
+        }
+      };
+      reader.readAsText(file);
+      fileInput.value = "";
+    });
+
+    // Exportar PNG nativo sin librerías externas
+    function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+      const words = (text || "").split(/\s+/);
+      let line = "";
+      let currY = y;
+      for (const word of words) {
+        const test = line ? line + " " + word : word;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          ctx.fillText(line, x, currY);
+          line = word;
+          currY += lineHeight;
+        } else {
+          line = test;
+        }
+      }
+      if (line) {
+        ctx.fillText(line, x, currY);
+        currY += lineHeight;
+      }
+      return currY;
+    }
+
+    document.getElementById("btnExportPng").addEventListener("click", () => {
+      let maxX = 1200, maxY = 720;
+      state.boundaries.forEach(b => {
+        maxX = Math.max(maxX, b.x + b.w + 60);
+        maxY = Math.max(maxY, b.y + b.h + 60);
+      });
+      state.notes.forEach(n => {
+        const meta = TYPE_META[n.type] || TYPE_META.evento;
+        maxX = Math.max(maxX, n.x + meta.w + 60);
+        maxY = Math.max(maxY, n.y + meta.h + 80);
+      });
+
+      const canvas = document.createElement("canvas");
+      canvas.width = maxX;
+      canvas.height = maxY;
+      const ctx = canvas.getContext("2d");
+
+      // Fondo + grilla
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillRect(0, 0, maxX, maxY);
+      ctx.fillStyle = "#cbd5e1";
+      for (let gx = 20; gx < maxX; gx += 20) {
+        for (let gy = 20; gy < maxY; gy += 20) {
+          ctx.fillRect(gx, gy, 1.5, 1.5);
+        }
+      }
+
+      // Título + línea de tiempo
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 18px Segoe UI, sans-serif";
+      ctx.fillText("Event Storming — Trámite de Legalización Consular (UTEC · MRREE)", 28, 32);
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(28, 46);
+      ctx.lineTo(maxX - 36, 46);
+      ctx.stroke();
+
+      // Fronteras
+      state.boundaries.forEach(b => {
+        ctx.save();
+        ctx.fillStyle = "rgba(255,255,255,0.6)";
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([8, 6]);
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+        ctx.strokeRect(b.x, b.y, b.w, b.h);
+        ctx.setLineDash([]);
+        ctx.fillStyle = "rgba(15,23,42,0.08)";
+        ctx.fillRect(b.x, b.y, b.w, 30);
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 13px Segoe UI, sans-serif";
+        ctx.fillText(b.title + (b.sub ? " — " + b.sub : ""), b.x + 10, b.y + 20);
+        ctx.restore();
+      });
+
+      // Notas
+      state.notes.forEach(n => {
+        const meta = TYPE_META[n.type] || TYPE_META.evento;
+        const w = meta.w;
+        const h = Math.max(meta.h, 96);
+        ctx.save();
+        ctx.shadowColor = "rgba(15,23,42,0.16)";
+        ctx.shadowBlur = 8;
+        ctx.shadowOffsetY = 3;
+        ctx.fillStyle = meta.bg;
+        ctx.fillRect(n.x, n.y, w, h);
+        ctx.restore();
+
+        ctx.fillStyle = meta.border;
+        ctx.fillRect(n.x, n.y, w, 5);
+
+        ctx.fillStyle = "#334155";
+        ctx.font = "bold 9.5px Segoe UI, sans-serif";
+        ctx.fillText(meta.label.toUpperCase(), n.x + 9, n.y + 18);
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 13px Segoe UI, sans-serif";
+        const nextY = wrapText(ctx, n.text, n.x + 9, n.y + 36, w - 18, 16);
+
+        if (n.sub) {
+          ctx.fillStyle = "#1e293b";
+          ctx.font = "11px Segoe UI, sans-serif";
+          wrapText(ctx, n.sub, n.x + 9, nextY + 3, w - 18, 14);
+        }
+      });
+
+      const a = document.createElement("a");
+      a.href = canvas.toDataURL("image/png");
+      a.download = "event-storming-legalizacion.png";
+      a.click();
+      setStatus("Imagen PNG exportada correctamente");
+    });
+
+    // Deseleccionar al hacer clic en fondo y borrar con Supr
+    boardEl.addEventListener("pointerdown", e => {
+      if (e.target === boardEl) selectItem(null);
+    });
+    document.addEventListener("keydown", e => {
+      if (e.key === "Delete" && selectedId && !document.activeElement.isContentEditable) {
+        state.notes = state.notes.filter(n => n.id !== selectedId);
+        state.boundaries = state.boundaries.filter(b => b.id !== selectedId);
+        selectedId = null;
+        render();
+        persist();
+      }
+    });
+
+    // Inicialización
+    (function init() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed.notes) && Array.isArray(parsed.boundaries)) {
+            state = parsed;
+            render();
+            setStatus("Tablero restaurado desde guardado automático local");
+            return;
+          }
+        }
+      } catch (_) {}
+      state = cloneData(STARTER_TEMPLATE);
+      render();
+      setStatus("Plantilla Inicial lista — Arrastre notas o use la barra superior");
+    })();
+  </script>
+</body>
+</html>
+

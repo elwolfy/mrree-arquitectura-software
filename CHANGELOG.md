@@ -30,9 +30,25 @@ Cada vez que el docente publique una nueva corrección en `main`:
 
 | ID | Fecha | Módulo(s) | Resumen del cambio |
 | :---: | :---: | :--- | :--- |
+| **CHG-04** | 2026-12-02 | `docs/ddd` (Módulo 2 S3) | Incorporar tablero interactivo HTML de *Event Storming* (`tablero-event-storming-legalizacion.html`) sin necesidad de cuenta Miro |
 | **CHG-03** | 2026-12-01 | `m2-integracion`, `m3-datos`, `m4-observabilidad` | Evitar cabeceras CORS y `X-Correlation-Id` duplicadas en el API Gateway |
 | **CHG-02** | 2026-11-26 | `m1-estilos` | Permitir acceso a PostgreSQL en `localhost:5432` para Modo Híbrido en Eclipse |
 | **CHG-01** | 2026-11-26 | `m1`–`m4` (`.gitignore`) | Corregir regla `out/` en `.gitignore` e incorporar paquetes `port/out` y `adapter/out` |
+
+---
+
+### CHG-04 — Tablero Interactivo de Event Storming en `docs/ddd/` (Sin cuenta Miro)
+* **Fecha:** 2026-12-02
+* **Archivo agregado:** `docs/ddd/tablero-event-storming-legalizacion.html`
+* **Motivo:** Facilitar el taller práctico de *Event Storming* de la legalización consular (Módulo 2 · Sesión 3 · Diapositiva 32) sin depender de licencias ni enlaces externos de Miro.
+* **Qué incluye:**
+  * Pizarra interactiva 100 % offline (se abre con doble clic en Chrome o Edge) con notas adhesivas arrastrables y editables en los colores oficiales de *Event Storming* (Evento, Comando, Actor, Agregado, Sistema Externo, Política, Vista) y marcos redimensionables para *Bounded Contexts*.
+  * Botones **Plantilla Taller**, **Solución Referencia (5 Contextos)**, **Guardar/Cargar JSON** (para versionar el avance en su propio Fork/Clone) y **Exportar PNG**.
+* **Qué ejecutar tras `git pull`:**
+  ```powershell
+  # Abrir el tablero interactivo directamente en su navegador predeterminado:
+  Start-Process "C:\utec-mrree\repos\mrree-arquitectura-software\docs\ddd\tablero-event-storming-legalizacion.html"
+  ```
 
 ---
 
